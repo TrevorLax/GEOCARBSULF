@@ -1,0 +1,20 @@
+# Written by `notebooks/build.jl --docs-page`; checked by notebooks/tour_stamp.jl
+# (docs/make.jl and the pre-push hook tour-page-stamp). Do not edit by hand.
+commit = "8c261f750533459939e50e8ece5e913dce17bfb2"
+generated = "2026-12-03"
+julia = "1.12.7"
+package_version = "0.1.0"
+quick = false
+threads = 32
+uncommitted = []
+
+[package_inputs]
+files = 114
+sha256 = "c028b1ed2df02aecfe954f206bc143bde083c6551a5fca03b9520d92cf39ff67"
+
+[[page_sources]]
+path = "notebooks/tour.jl"
+sha256 = "d1ad8f00f03c5b118529a4ad85cdafbb5e8f00b33a0591920bd8ffef575b5a0c"
+[[page_sources]]
+path = "notebooks/tour_helpers.jl"
+sha256 = "6efe99f504860e1012331a8d4935acc39f302cb0951809cb9f10a98644c55133"
