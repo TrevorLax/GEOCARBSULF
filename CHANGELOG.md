@@ -165,3 +165,14 @@ Known differences from the R/Fortran code are listed in `docs/src/porting_notes.
   fails if a docstring comes from a source file that no API page lists.
 - These changes were drafted with an AI coding assistant (Claude Code, Claude Opus 5.5;
   see `AI_USAGE.md`).
+
+### README
+
+- README overview, statement of need and installation notes reworded for clarity: a
+  link to the original `GEOCARB-precalibration` repository, a fuller description of
+  the experiment TOML files and of why the R/Fortran code is hard to extend, the
+  planned improvements written out in full, a note that the package will be registered
+  after peer review, and "Ten-line example" renamed "Quick-start example".
+- This CHANGELOG entry and the README whitespace fix were made with an AI coding
+  assistant (Claude Code, Claude Opus 5.5; see `AI_USAGE.md`). The README text itself
+  was written without AI tools.
