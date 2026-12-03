@@ -176,3 +176,17 @@ Known differences from the R/Fortran code are listed in `docs/src/porting_notes.
 - This CHANGELOG entry and the README whitespace fix were made with an AI coding
   assistant (Claude Code, Claude Opus 5.5; see `AI_USAGE.md`). The README text itself
   was written without AI tools.
+
+### Precalibration assembly and notebook wording
+
+- `_assemble` in `src/precalibration/run.jl` now preallocates the combined
+  `series` and covariance arrays and copies each chunk into them, instead of splatting
+  every chunk into one `cat` call, which could overflow the stack with many chunks.
+  Results are unchanged.
+- Notebook tour: a VS Code tip for when the *GeocarbPrecalibration* kernel does not
+  appear, DOI links for Wong et al. (2021) and Park & Royer (2011), and "proves"
+  reworded as "verifies" in the evidence-levels text and table.
+- Moving the notebook edits into `notebooks/tour.jl`, regenerating the notebook and
+  its documentation page, and this CHANGELOG entry were done with an AI coding
+  assistant (Claude Code, Claude Opus 5.5; see `AI_USAGE.md`). The original wording
+  and code changes were written without AI tools.
