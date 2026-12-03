@@ -1,0 +1,20 @@
+# Written by `notebooks/build.jl --docs-page`; checked by notebooks/tour_stamp.jl
+# (docs/make.jl and the pre-push hook tour-page-stamp). Do not edit by hand.
+commit = "aaaf1d50866b283ccfbc3340c81a5bcd83043368"
+generated = "2026-12-03"
+julia = "1.12.7"
+package_version = "0.1.0"
+quick = false
+threads = 32
+uncommitted = [".github/workflows/CI.yml", ".github/workflows/Weekly.yml", ".gitignore", ".pre-commit-config.yaml", "CHANGELOG.md", "CONTRIBUTING.md", "README.md", "docs/Project.toml", "docs/make.jl", "docs/src/api.md", "docs/src/api/analysis.md", "docs/src/api/constraints.md", "docs/src/api/data.md", "docs/src/api/model.md", "docs/src/api/parameters.md", "docs/src/api/sampling.md", "notebooks/Project.toml", "notebooks/build.jl", "notebooks/tour.jl", "notebooks/tour_helpers.jl", "notebooks/tour_stamp.jl"]
+
+[package_inputs]
+files = 115
+sha256 = "a5a715514269eeeb77940f4a4adaf57ac626d4753549d2a94f99bcf48b7e934b"
+
+[[page_sources]]
+path = "notebooks/tour.jl"
+sha256 = "2d4d48a9326be684156e73624c042e793382b4ac4d6be05ffec8bd9612c17162"
+[[page_sources]]
+path = "notebooks/tour_helpers.jl"
+sha256 = "a0059be70e8a5396dbe50c9e1f0a622cd480f461e65a9a6157444f4cf422ad51"
