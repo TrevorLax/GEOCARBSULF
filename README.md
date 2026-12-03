@@ -38,13 +38,13 @@ are deterministic and threaded, and results are checked continuously against the
 original code. The additional benefit to porting the code to a modern, faster,
 optimized language is that it is set up for further improvements, which include
 both bug fixes as well as more substantial improvements in computational technique
-and expansions in methodology. This may include improved statistical sampling, 
+and expansions in methodology. This may include improved statistical sampling,
 considering different sampling distributions for the parameters, and improved
 Bayesian calibration methods, for example.
 
 ## Installation
 
-Requires Julia ≥ 1.10. The package is not yet in the General registry, but will be added following peer review. 
+Requires Julia ≥ 1.10. The package is not yet in the General registry, but will be added following peer review.
 You can install it from GitHub:
 
 ```julia
