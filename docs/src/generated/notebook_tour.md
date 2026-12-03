@@ -8,7 +8,7 @@ EditURL = "../../../notebooks/tour.jl"
 it up and run it, and the evidence that it reproduces the original R/Fortran code.*
 
 > This page is generated from `notebooks/tour.jl` with Literate.jl.
-> This page shows the outputs of one run of the notebook, in full mode, on 2026-12-03 with GeocarbPrecalibration 0.1.0 at commit `8c261f7505`, Julia 1.12.7 and 32 threads, on Windows. Levels B and C of Part 2 depend on what that machine had installed (section 2.2 says what ran). To run it yourself, download [the notebook](https://github.com/TrevorLax/GEOCARBSULF/blob/main/notebooks/GeocarbPrecalibration_tour.ipynb) and follow *Setup*.
+> This page shows the outputs of one run of the notebook, in full mode, on 2026-12-03 with GeocarbPrecalibration 0.1.0 at commit `aaaf1d5086` plus uncommitted changes to 21 files, Julia 1.12.7 and 32 threads, on Windows. Levels B and C of Part 2 depend on what that machine had installed (section 2.2 says what ran). To run it yourself, download [the notebook](https://github.com/TrevorLax/GEOCARBSULF/blob/main/notebooks/GeocarbPrecalibration_tour.ipynb) and follow *Setup*.
 
 ### How to read this notebook
 
@@ -129,7 +129,7 @@ environment_table(env)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit 8c261f7)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 14:10</td><td>level B</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit aaaf1d5)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 14:10</td><td>level B</td></tr></tbody></table>
 ```
 
 ## Part 1: the package and the model
@@ -258,17 +258,17 @@ plot_runs(["prior means" => r])
 ````
 ![](notebook_tour-17.png)
 
-The temperature drawn is `temperature(r)`, which is the model's `temp` plus 15 °C.
+The temperature drawn is `surface_temperature(r)`, which is the model's `temp` plus 15 °C.
 That is the quantity compared with the temperature windows in precalibration. The
 documentation page *Temperature conventions* explains the other variants.
 
 ### 1.6 Climate sensitivity
 
-`update` returns a copy of the constants with some values changed. Here ΔT2x goes
+`update_params` returns a copy of the constants with some values changed. Here ΔT2x goes
 from 1.5 to 6 °C per doubling:
 
 ````julia
-runs = ["ΔT2x = $(x) °C" => run_geocarb(update(p; deltaT2X=x), f) for x in (1.5, 3.0, 4.5, 6.0)]
+runs = ["ΔT2x = $(x) °C" => run_geocarb(update_params(p; deltaT2X=x), f) for x in (1.5, 3.0, 4.5, 6.0)]
 plot_runs(runs)
 ````
 ![](notebook_tour-19.png)
@@ -449,7 +449,7 @@ println("results will be written to ", joinpath(cfg.output_dir, cfg.tag))
 ````
 
 ````
-results will be written to ~\AppData\Local\Temp\jl_BKMxYK\ct_out50
+results will be written to ~\AppData\Local\Temp\jl_kPIRtk\ct_out50
 
 ````
 
@@ -462,7 +462,7 @@ res = run_precalibration(cfg)
 ````
 
 ````
-PrecalibrationResult "ct_out50": 180 accepted of 20000 simulated
+PrecalibrationResult "ct_out50": 180 accepted of 20000 evaluated (20000 simulated)
   age grid: 58 steps; covariances not stored
 ````
 
@@ -475,10 +475,10 @@ println("saved:\n  ", join(vcat(joinpath(resdir, "result.jld2"), written), "\n  
 
 ````
 saved:
-  ~\AppData\Local\Temp\jl_BKMxYK\ct_out50\result.jld2
-  ~\AppData\Local\Temp\jl_BKMxYK\ct_out50\constants.csv
-  ~\AppData\Local\Temp\jl_BKMxYK\ct_out50\prcout.csv
-  ~\AppData\Local\Temp\jl_BKMxYK\ct_out50\provenance.toml
+  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\result.jld2
+  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\constants.csv
+  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\prcout.csv
+  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\provenance.toml
 
 ````
 
@@ -627,7 +627,7 @@ test_results_table(test_results)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>Test groups, each run with Pkg.test() in its own process</caption><thead><tr><th>group</th><th>result</th><th>pass</th><th>fail</th><th>error</th><th>broken</th><th>total</th><th>wall time</th></tr></thead><tbody><tr><td>unit</td><td><span class="gc-pass">✔ pass</span></td><td>191</td><td>0</td><td>0</td><td>0</td><td>191</td><td>20 s</td></tr><tr><td>io</td><td><span class="gc-pass">✔ pass</span></td><td>48</td><td>0</td><td>0</td><td>0</td><td>48</td><td>12 s</td></tr><tr><td>sampling</td><td><span class="gc-pass">✔ pass</span></td><td>40</td><td>0</td><td>0</td><td>0</td><td>40</td><td>18 s</td></tr><tr><td>constraints</td><td><span class="gc-pass">✔ pass</span></td><td>24</td><td>0</td><td>0</td><td>0</td><td>24</td><td>14 s</td></tr><tr><td>workflow</td><td><span class="gc-pass">✔ pass</span></td><td>103</td><td>0</td><td>0</td><td>0</td><td>103</td><td>45 s</td></tr><tr><td>regression</td><td><span class="gc-pass">✔ pass</span></td><td>42</td><td>0</td><td>0</td><td>0</td><td>42</td><td>13 s</td></tr><tr><td>quality</td><td><span class="gc-pass">✔ pass</span></td><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td><td>25 s</td></tr><tr><td>doctests</td><td><span class="gc-pass">✔ pass</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>19 s</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>Test groups, each run with Pkg.test() in its own process</caption><thead><tr><th>group</th><th>result</th><th>pass</th><th>fail</th><th>error</th><th>broken</th><th>total</th><th>wall time</th></tr></thead><tbody><tr><td>unit</td><td><span class="gc-pass">✔ pass</span></td><td>230</td><td>0</td><td>0</td><td>0</td><td>230</td><td>23 s</td></tr><tr><td>io</td><td><span class="gc-pass">✔ pass</span></td><td>52</td><td>0</td><td>0</td><td>0</td><td>52</td><td>10 s</td></tr><tr><td>sampling</td><td><span class="gc-pass">✔ pass</span></td><td>53</td><td>0</td><td>0</td><td>0</td><td>53</td><td>13 s</td></tr><tr><td>constraints</td><td><span class="gc-pass">✔ pass</span></td><td>37</td><td>0</td><td>0</td><td>0</td><td>37</td><td>11 s</td></tr><tr><td>workflow</td><td><span class="gc-pass">✔ pass</span></td><td>227</td><td>0</td><td>0</td><td>0</td><td>227</td><td>35 s</td></tr><tr><td>regression</td><td><span class="gc-pass">✔ pass</span></td><td>42</td><td>0</td><td>0</td><td>0</td><td>42</td><td>10 s</td></tr><tr><td>quality</td><td><span class="gc-pass">✔ pass</span></td><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td><td>20 s</td></tr><tr><td>doctests</td><td><span class="gc-pass">✔ pass</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>14 s</td></tr></tbody></table>
 ```
 
 ````julia
@@ -684,7 +684,7 @@ level_status(resB, :B, env, RUN_LEVEL_B)
 
 ```@raw html
 <div class="markdown"><blockquote>
-<p>✅ <strong>Level B: all 84 checks pass</strong> in 8 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. The exports were made with: R: R version 4.6.1 &#40;2026-06-24 ucrt&#41;; seed: 2026; n<em>sample: 1000; n</em>supp: 200. Report: <code>~\AppData\Local\Temp\jl_KsAu5K\comparison_report.txt</code>.</p>
+<p>✅ <strong>Level B: all 84 checks pass</strong> in 8 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. The exports were made with: R: R version 4.6.1 &#40;2026-06-24 ucrt&#41;; seed: 2026; n<em>sample: 1000; n</em>supp: 200. Report: <code>~\AppData\Local\Temp\jl_mPhFHz\comparison_report.txt</code>.</p>
 </blockquote>
 </div>
 ```
@@ -785,7 +785,7 @@ level_status(resC, :C, env, RUN_LEVEL_C)
 
 ```@raw html
 <div class="markdown"><blockquote>
-<p>✅ <strong>Level C: all 84 checks pass</strong> in 2 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. Report: <code>~\AppData\Local\Temp\jl_UNGOiZ\comparison_report.txt</code>.</p>
+<p>✅ <strong>Level C: all 84 checks pass</strong> in 1 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. Report: <code>~\AppData\Local\Temp\jl_EmZZWB\comparison_report.txt</code>.</p>
 </blockquote>
 </div>
 ```
@@ -844,7 +844,7 @@ environment_table(env)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit 8c261f7)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 14:10</td><td>level B</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit aaaf1d5)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 14:10</td><td>level B</td></tr></tbody></table>
 ```
 
 ````julia
@@ -868,9 +868,9 @@ Platform Info:
   GC: Built with stock GC
 Threads: 32 default, 1 interactive, 32 GC (on 32 virtual cores)
 
-GeocarbPrecalibration 0.1.0 at commit 8c261f7
-level B report: ~\AppData\Local\Temp\jl_KsAu5K\comparison_report.txt
-level C report: ~\AppData\Local\Temp\jl_UNGOiZ\comparison_report.txt
+GeocarbPrecalibration 0.1.0 at commit aaaf1d5
+level B report: ~\AppData\Local\Temp\jl_mPhFHz\comparison_report.txt
+level C report: ~\AppData\Local\Temp\jl_EmZZWB\comparison_report.txt
 
 ````
 

@@ -42,6 +42,14 @@ Pages = ["src/precalibration/run.jl"]
 Order = [:module, :constant, :type, :function]
 ```
 
+## Checkpoints
+
+```@autodocs
+Modules = [GeocarbPrecalibration]
+Pages = ["src/precalibration/checkpoints.jl"]
+Order = [:module, :constant, :type, :function]
+```
+
 ## Precalibration results
 
 ```@autodocs
