@@ -3,10 +3,8 @@
 # *The GEOCARBSULFvolc long-term carbon-cycle model in Julia: what it is, how to set
 # it up and run it, and the evidence that it reproduces the original R/Fortran code.*
 #
-#md # > This page is generated from `notebooks/tour.jl` with Literate.jl. The code is
-#md # > shown but **not run** here, so there are no figures. To see the outputs, download
-#md # > [the notebook](https://github.com/TrevorLax/GEOCARBSULF/blob/main/notebooks/GeocarbPrecalibration_tour.ipynb)
-#md # > and run it as described under *Setup*.
+#md # > This page is generated from `notebooks/tour.jl` with Literate.jl.
+#md # > {{TOUR_RUN_INFO}}
 #md #
 #nb # > This notebook is generated from `notebooks/tour.jl` with Literate.jl; edit that
 #nb # > file, not the `.ipynb`, and regenerate with `julia --project=notebooks notebooks/build.jl`.
@@ -49,7 +47,11 @@
 #    Jupyter kernel called *GeocarbPrecalibration* that starts Julia with all CPU
 #    threads, and writes `notebooks/GeocarbPrecalibration_tour.ipynb`. The first run
 #    takes roughly 5 to 15 minutes, mostly precompiling CairoMakie.
-# 4. **Opening the notebook.** Any Jupyter front end works:
+#    - In VS Code, if the kernel does not appear at first run, you may need to run
+#      "Developer: Reload Window" from the command palette, after which the list under
+#      Select Kernel > Select Another Kernel > Jupyter Kernels... should include
+#      *GeocarbPrecalibration 1.12*.
+# 4. **Opening the tour notebook.** Any Jupyter front end works:
 #    - JupyterLab, if you have it: `jupyter lab notebooks/GeocarbPrecalibration_tour.ipynb`;
 #    - VS Code with the Jupyter extension: open the `.ipynb` file;
 #    - without either: `julia --project=notebooks -e "using IJulia; jupyterlab(dir=pwd())"`
@@ -361,18 +363,19 @@ println("saved:\n  ", join(vcat(joinpath(resdir, "result.jld2"), written), "\n  
 
 # ### 1.12 Its results
 #
-# The headline numbers of the paper are quantiles of ΔT2x and of the glacial
-# sensitivity ΔT2x·GLAC over the accepted samples:
+# The headline numbers of the
+# [Wong et al (2021) paper](https://doi.org/10.1038/s41467-021-23543-9) are quantiles
+# of ΔT2x and of the glacial sensitivity ΔT2x·GLAC over the accepted samples:
 
-if n_accepted(res) > 0
-    tbl, exceed = sensitivity_table(res)
-    display(tbl)
-    callout(:note, exceed)
-else
-    callout(:warn, "No sample was accepted; increase `n_sample` in the cell above.")
-end
+tbl, exceed = n_accepted(res) > 0 ? sensitivity_table(res) : (nothing, nothing)
+isnothing(tbl) ? callout(:warn, "No sample was accepted; increase `n_sample` in the cell above.") : tbl
 
-# Prior and posterior of ΔT2x, with the estimate of Park & Royer (2011) for comparison:
+#-
+
+isnothing(exceed) ? nothing : callout(:note, exceed)
+
+# Prior and posterior of ΔT2x, with the estimate of
+# [Park & Royer (2011)](https://doi.org/10.2475/01.2011.01) for comparison:
 
 if n_accepted(res) > 0
     dT2X_prior = only(filter(q -> q.name == :deltaT2X, build_priors(table)))
@@ -391,7 +394,8 @@ n_accepted(res) > 0 ? plot_model_vs_proxy(res, proxy, tw) : callout(:warn, "No a
 #
 # ### 1.13 Going further
 #
-# - **Reproduce the paper**, from the repository folder (use `-t auto` for all threads):
+# - **Reproduce [the paper](https://doi.org/10.1038/s41467-021-23543-9)**, from the
+#   repository folder (use `-t auto` for all threads):
 #   - `julia --project=. -t auto scripts/run_experiment.jl experiments/main/grid.toml`
 #   - `julia --project=. -t auto scripts/run_experiment.jl experiments/main/ct_out30_extra_seeds.toml`
 #   - the five files in `experiments/supplemental/` and the two in `experiments/cretaceous/`
@@ -442,7 +446,7 @@ html_table(
 # ### 2.2 Three levels of evidence
 #
 # The comparison can be made at three levels. They differ in what they need and in
-# what they prove:
+# what they serve to verify:
 
 levels_table(env, RUN_LEVEL_B, RUN_LEVEL_C)
 
