@@ -15,6 +15,22 @@ decisions D1–D4 in `docs/src/porting_notes.md`):
 
 Known differences from the R/Fortran code are listed in `docs/src/porting_notes.md`.
 
+### The findings cited in the notebook tour are explained there (issue #12)
+
+Drafted with an AI coding assistant (Claude Code; see `AI_USAGE.md`). Documentation
+only; no code changes.
+
+- The notebook tour describes findings F-08 (a failure marks one step, not the whole
+  run), F-05 (single-precision literals) and F-04 (temperature-only experiments can
+  accept runs with failed steps) where it cites them, instead of giving only their
+  numbers; later citations point back to those sections. The 1000-sample literal
+  comparison is now described as 101 of 58 000 time steps switching, not 101 runs.
+- The review of the original code, `JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md`, is now in
+  the repository; `docs/src/porting_notes.md` and the tour link to it for the full
+  list of F-xx findings. Its status notes are brought up to date with the fixes of
+  J-01 to J-32 and the authors' decisions on F-29 and F-32, and it summarises J-11 to
+  J-32.
+
 ### Fixes from the code review of 2026-11-25 (findings J-01 to J-32)
 
 Drafted with an AI coding assistant (Claude Code; see `AI_USAGE.md`) and checked by the

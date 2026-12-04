@@ -237,10 +237,25 @@ plot_runs(runs)
 # ### 1.7 When a step fails
 #
 # The CO₂ solver can fail for some parameter values: it does not converge, produces a
-# NaN, or leaves the allowed CO₂ range. The original Fortran then writes `Inf` into
-# CO₂ and O₂ for that step **and keeps integrating** from that invalid state (finding
-# F-08 of the porting review). The Julia port keeps this behaviour so that results
-# match, and records why each step failed in `r.status`.
+# NaN, or leaves the allowed CO₂ range. A step also fails if the present-day O₂ or CO₂
+# is implausible at t = 0. The original Fortran then writes `Inf` into CO₂ and O₂ for
+# that step **and keeps integrating** from that invalid state. The Julia port keeps
+# this behaviour so that results match, and records why each step failed in
+# `r.status` (`Converged`, `NotConverged`, `NaNEncountered`, `RCO2OutOfRange`,
+# `PresentDayCheckFailed` or `InvalidState`).
+#
+# > ℹ️ **Finding F-08: a failure marks one step, not the whole run.** Before the port,
+# > the original R/Fortran code was reviewed and each issue found was numbered (F-01,
+# > F-02, …); the full list is section 1 of
+# > [`JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md`](https://github.com/TrevorLax/GEOCARBSULF.jl/blob/main/JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md)
+# > in the repository. F-08 is the behaviour above. The Fortran clears its failure
+# > flag at the start of every step, although a comment in the code says that a
+# > failure makes "the whole time-series" a failed run, and the line that would reset
+# > CO₂ after a failure is commented out. So the step after a failure starts from
+# > whatever CO₂ the failed solve left behind. Only CO₂ and O₂ are flagged with `Inf`:
+# > temperature is computed from that leftover CO₂ as usual, and is finite unless the
+# > leftover CO₂ is itself zero or not finite. Section 1.10 shows what this means for
+# > acceptance, and Part 2 why it matters for comparing the port with the original.
 #
 # How often does that happen? Run the model on random draws from the priors (constants
 # by Latin hypercube, forcings by the inverse-Wishart sampler of the precalibration):
@@ -287,16 +302,25 @@ plot_gym_modification()
 
 # ### 1.9 A case study: single-precision literals (finding F-05)
 #
-# The compiled Fortran stores decimal constants such as `0.01`, `0.9` and `log(2.0)` in
-# **single** precision, because that is what gfortran does with default `REAL`
-# literals. Using the "cleaner" double-precision values would seem harmless. It is not:
+# > ℹ️ **Finding F-05: single-precision constants in a double-precision model.** The
+# > Fortran computes in double precision (64 bits), but writes some decimal constants
+# > without a kind suffix: `0.01` (the solver's stopping criterion), `0.9` (its
+# > damping), `0.2`, `0.6`, `0.7`, `0.8`, `1.2` and `log(2.0)`. gfortran stores such
+# > default-`REAL` literals in **single** precision (32 bits) and only then widens
+# > them, so `log(2.0)` enters the model as 0.693147182… instead of 0.693147180….
+# > The shifts are tiny, from 3e-9 to 4e-8 relative. Constants that are exact in
+# > binary, such as `1.0`, `2.0` and `570.0`, are unaffected.
+#
+# Using the "cleaner" double-precision values would seem harmless. It is not:
 
 results64 = [run_geocarb(q, g; options=ModelOptions(; fortran_single_literals=false)) for (q, g) in draws]
 plot_literal_effect(results, results64)
 
 # Some runs change from pass to fail or back, and valid steps move by far more than
 # rounding error. In the 1000-sample comparison with the original code (Part 2), 101
-# runs flipped and CO₂ moved by up to 14 % in otherwise valid steps. So the port reproduces the single-precision literals by default
+# of the 58 000 time steps (1000 runs × 58 ages) switched between valid and failed,
+# and CO₂ moved by up to 14 % in otherwise valid steps. So the port reproduces the
+# single-precision literals by default
 # (`fortran_single_literals = true`), and `false` is documented as a model change, not
 # a precision improvement.
 #
@@ -317,10 +341,19 @@ plot_co2_windows_and_proxies(proxy, cw)
 
 plot_runs(["prior means" => r]; cw, tw)
 
-# The **% outbound** is the fraction of steps outside the window. For CO₂ a failed
-# step makes it 1, because CO₂ is `Inf` there; temperature is not set to `Inf` on
-# failed steps, so its % outbound is unaffected (finding F-04). An experiment accepts
-# a run if its % outbound is at most a threshold, for CO₂, temperature or both.
+# The **% outbound** is the fraction of steps outside the window. For CO₂ a single
+# failed step makes it 1, because CO₂ is `Inf` there; temperature is not set to `Inf`
+# on failed steps (section 1.7), so its % outbound is unaffected. An experiment
+# accepts a run if its % outbound is at most a threshold, for CO₂, temperature or
+# both.
+#
+# > ℹ️ **Finding F-04: temperature-only experiments can accept runs with failed
+# > steps.** The R code recognises a failed run only by an `Inf` in the series it
+# > tests. An experiment that tests temperature alone never sees one, so it can accept
+# > a run whose CO₂ solve failed at some steps. Experiments that test CO₂, alone or
+# > together with temperature, are unaffected. The port keeps the R behaviour by
+# > default; `reject_failed_runs = true` in an experiment configuration rejects every
+# > run with a failed step.
 
 callout(
     :note,
@@ -433,8 +466,8 @@ html_table(
 # The relative difference of two values `a` and `b` is their difference divided by the
 # larger of the two magnitudes, after allowing the absolute tolerance.
 #
-# > ℹ️ **Why two regions (finding F-08).** In a valid step the model is well
-# > conditioned: a last-bit difference stays a last-bit difference (below about 4e-9).
+# > ℹ️ **Why two regions (finding F-08, section 1.7).** In a valid step the model is
+# > well conditioned: a last-bit difference stays a last-bit difference (below about 4e-9).
 # > When a step fails, the legacy code writes `Inf` into CO₂ and O₂ but **keeps
 # > integrating** from the invalid state. The steps after that are badly conditioned,
 # > and the same last-bit differences grow, up to 9.0e-6 relative so far (golden
@@ -495,9 +528,10 @@ plot_headroom(golden; title="Level A: Julia against the stored output of the com
 # the largest relative difference over all its cells (runs × steps); the dashed line
 # is the tolerance; the shaded zone is where the check would fail. Left: cells before
 # a run's first failed step (limit 1e-8). Right: cells at or after it, where the
-# legacy code integrates from an invalid state (finding F-08, section 2.1) and the
-# limit is 1e-4. Rows labelled "pass/fail positions" are not drawn: they require the
-# failed steps to be in identical places, and their result is in the table.
+# legacy code integrates from an invalid state (finding F-08, sections 1.7 and 2.1)
+# and the limit is 1e-4. Rows labelled "pass/fail positions" are not drawn: they
+# require the failed steps to be in identical places, and their result is in the
+# table.
 
 checks_table(golden; collapsed="All $(length(golden)) level-A checks (click to expand)")
 
@@ -544,7 +578,7 @@ comparison_figure(resB, :fig_histograms)
 
 # **Where the differences are**, per run and age. Failed steps are grey; the orange
 # line marks each run's first failure. Larger differences sit to the right of it,
-# which is finding F-08 made visible:
+# which is finding F-08 (section 1.7) made visible:
 
 comparison_figure(resB, :fig_heatmaps)
 

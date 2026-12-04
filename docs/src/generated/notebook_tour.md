@@ -8,7 +8,7 @@ EditURL = "../../../notebooks/tour.jl"
 it up and run it, and the evidence that it reproduces the original R/Fortran code.*
 
 > This page is generated from `notebooks/tour.jl` with Literate.jl.
-> This page shows the outputs of one run of the notebook, in full mode, on 2026-12-03 with GeocarbPrecalibration 0.1.0 at commit `aaaf1d5086` plus uncommitted changes to 21 files, Julia 1.12.7 and 32 threads, on Windows. Levels B and C of Part 2 depend on what that machine had installed (section 2.2 says what ran). To run it yourself, download [the notebook](https://github.com/TrevorLax/GEOCARBSULF/blob/main/notebooks/GeocarbPrecalibration_tour.ipynb) and follow *Setup*.
+> This page shows the outputs of one run of the notebook, in full mode, on 2026-12-04 with GeocarbPrecalibration 0.1.0 at commit `1d3cad9a79` plus uncommitted changes to `CHANGELOG.md`, `docs/src/porting_notes.md`, `notebooks/tour.jl`, Julia 1.12.7 and 32 threads, on Windows. Levels B and C of Part 2 depend on what that machine had installed (section 2.2 says what ran). To run it yourself, download [the notebook](https://github.com/TrevorLax/GEOCARBSULF/blob/main/notebooks/GeocarbPrecalibration_tour.ipynb) and follow *Setup*.
 
 ### How to read this notebook
 
@@ -129,7 +129,7 @@ environment_table(env)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit aaaf1d5)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 14:10</td><td>level B</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit 1d3cad9)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 16:01</td><td>level B</td></tr></tbody></table>
 ```
 
 ## Part 1: the package and the model
@@ -283,10 +283,25 @@ temperature reconstruction together.
 ### 1.7 When a step fails
 
 The CO₂ solver can fail for some parameter values: it does not converge, produces a
-NaN, or leaves the allowed CO₂ range. The original Fortran then writes `Inf` into
-CO₂ and O₂ for that step **and keeps integrating** from that invalid state (finding
-F-08 of the porting review). The Julia port keeps this behaviour so that results
-match, and records why each step failed in `r.status`.
+NaN, or leaves the allowed CO₂ range. A step also fails if the present-day O₂ or CO₂
+is implausible at t = 0. The original Fortran then writes `Inf` into CO₂ and O₂ for
+that step **and keeps integrating** from that invalid state. The Julia port keeps
+this behaviour so that results match, and records why each step failed in
+`r.status` (`Converged`, `NotConverged`, `NaNEncountered`, `RCO2OutOfRange`,
+`PresentDayCheckFailed` or `InvalidState`).
+
+> ℹ️ **Finding F-08: a failure marks one step, not the whole run.** Before the port,
+> the original R/Fortran code was reviewed and each issue found was numbered (F-01,
+> F-02, …); the full list is section 1 of
+> [`JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md`](https://github.com/TrevorLax/GEOCARBSULF.jl/blob/main/JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md)
+> in the repository. F-08 is the behaviour above. The Fortran clears its failure
+> flag at the start of every step, although a comment in the code says that a
+> failure makes "the whole time-series" a failed run, and the line that would reset
+> CO₂ after a failure is commented out. So the step after a failure starts from
+> whatever CO₂ the failed solve left behind. Only CO₂ and O₂ are flagged with `Inf`:
+> temperature is computed from that leftover CO₂ as usual, and is finite unless the
+> leftover CO₂ is itself zero or not finite. Section 1.10 shows what this means for
+> acceptance, and Part 2 why it matters for comparing the port with the original.
 
 How often does that happen? Run the model on random draws from the priors (constants
 by Latin hypercube, forcings by the inverse-Wishart sampler of the precalibration):
@@ -349,9 +364,16 @@ plot_gym_modification()
 
 ### 1.9 A case study: single-precision literals (finding F-05)
 
-The compiled Fortran stores decimal constants such as `0.01`, `0.9` and `log(2.0)` in
-**single** precision, because that is what gfortran does with default `REAL`
-literals. Using the "cleaner" double-precision values would seem harmless. It is not:
+> ℹ️ **Finding F-05: single-precision constants in a double-precision model.** The
+> Fortran computes in double precision (64 bits), but writes some decimal constants
+> without a kind suffix: `0.01` (the solver's stopping criterion), `0.9` (its
+> damping), `0.2`, `0.6`, `0.7`, `0.8`, `1.2` and `log(2.0)`. gfortran stores such
+> default-`REAL` literals in **single** precision (32 bits) and only then widens
+> them, so `log(2.0)` enters the model as 0.693147182… instead of 0.693147180….
+> The shifts are tiny, from 3e-9 to 4e-8 relative. Constants that are exact in
+> binary, such as `1.0`, `2.0` and `570.0`, are unaffected.
+
+Using the "cleaner" double-precision values would seem harmless. It is not:
 
 ````julia
 results64 = [run_geocarb(q, g; options=ModelOptions(; fortran_single_literals=false)) for (q, g) in draws]
@@ -361,7 +383,9 @@ plot_literal_effect(results, results64)
 
 Some runs change from pass to fail or back, and valid steps move by far more than
 rounding error. In the 1000-sample comparison with the original code (Part 2), 101
-runs flipped and CO₂ moved by up to 14 % in otherwise valid steps. So the port reproduces the single-precision literals by default
+of the 58 000 time steps (1000 runs × 58 ages) switched between valid and failed,
+and CO₂ moved by up to 14 % in otherwise valid steps. So the port reproduces the
+single-precision literals by default
 (`fortran_single_literals = true`), and `false` is documented as a model change, not
 a precision improvement.
 
@@ -388,10 +412,19 @@ plot_runs(["prior means" => r]; cw, tw)
 ````
 ![](notebook_tour-32.png)
 
-The **% outbound** is the fraction of steps outside the window. For CO₂ a failed
-step makes it 1, because CO₂ is `Inf` there; temperature is not set to `Inf` on
-failed steps, so its % outbound is unaffected (finding F-04). An experiment accepts
-a run if its % outbound is at most a threshold, for CO₂, temperature or both.
+The **% outbound** is the fraction of steps outside the window. For CO₂ a single
+failed step makes it 1, because CO₂ is `Inf` there; temperature is not set to `Inf`
+on failed steps (section 1.7), so its % outbound is unaffected. An experiment
+accepts a run if its % outbound is at most a threshold, for CO₂, temperature or
+both.
+
+> ℹ️ **Finding F-04: temperature-only experiments can accept runs with failed
+> steps.** The R code recognises a failed run only by an `Inf` in the series it
+> tests. An experiment that tests temperature alone never sees one, so it can accept
+> a run whose CO₂ solve failed at some steps. Experiments that test CO₂, alone or
+> together with temperature, are unaffected. The port keeps the R behaviour by
+> default; `reject_failed_runs = true` in an experiment configuration rejects every
+> run with a failed step.
 
 ````julia
 callout(
@@ -449,7 +482,7 @@ println("results will be written to ", joinpath(cfg.output_dir, cfg.tag))
 ````
 
 ````
-results will be written to ~\AppData\Local\Temp\jl_kPIRtk\ct_out50
+results will be written to ~\AppData\Local\Temp\jl_9vLPe5\ct_out50
 
 ````
 
@@ -475,10 +508,10 @@ println("saved:\n  ", join(vcat(joinpath(resdir, "result.jld2"), written), "\n  
 
 ````
 saved:
-  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\result.jld2
-  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\constants.csv
-  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\prcout.csv
-  ~\AppData\Local\Temp\jl_kPIRtk\ct_out50\provenance.toml
+  ~\AppData\Local\Temp\jl_9vLPe5\ct_out50\result.jld2
+  ~\AppData\Local\Temp\jl_9vLPe5\ct_out50\constants.csv
+  ~\AppData\Local\Temp\jl_9vLPe5\ct_out50\prcout.csv
+  ~\AppData\Local\Temp\jl_9vLPe5\ct_out50\provenance.toml
 
 ````
 
@@ -579,8 +612,8 @@ html_table(
 The relative difference of two values `a` and `b` is their difference divided by the
 larger of the two magnitudes, after allowing the absolute tolerance.
 
-> ℹ️ **Why two regions (finding F-08).** In a valid step the model is well
-> conditioned: a last-bit difference stays a last-bit difference (below about 4e-9).
+> ℹ️ **Why two regions (finding F-08, section 1.7).** In a valid step the model is
+> well conditioned: a last-bit difference stays a last-bit difference (below about 4e-9).
 > When a step fails, the legacy code writes `Inf` into CO₂ and O₂ but **keeps
 > integrating** from the invalid state. The steps after that are badly conditioned,
 > and the same last-bit differences grow, up to 9.0e-6 relative so far (golden
@@ -599,7 +632,7 @@ levels_table(env, RUN_LEVEL_B, RUN_LEVEL_C)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><thead><tr><th>level</th><th>compares Julia against</th><th>needs</th><th>verifies</th><th>does not verify</th><th>here</th></tr></thead><tbody><tr><td><b>A</b> golden master</td><td>stored output of the compiled original Fortran (<code>test/fixtures/fortran</code>): 100 prior samples, main model and 6 supplemental variants</td><td>Julia only</td><td>the Julia model reproduces the Fortran model at every step, on this machine and Julia version</td><td>the input pipeline, priors, windows or % outbound; inputs other than those 100 samples</td><td>will run</td></tr><tr><td><b>B</b> replay</td><td>inputs and outputs saved by an earlier run of the unmodified R/Fortran code (<code>test/legacy_comparison/output</code>, 1000 samples)</td><td>an earlier level-C run on this machine (the folder is not in git)</td><td>the whole Julia pipeline (input processing, prior transform, model, % outbound, supplemental variants) reproduces what the original code produced then</td><td>that the original code still runs, or runs the same way, here and now</td><td>will run (exports from 2026-12-03 14:10)</td></tr><tr><td><b>C</b> live</td><td>the unmodified R/Fortran code in <code>legacy/</code>, run now</td><td>R ≥ 4.1 with lhs, CholWishart, abind, MASS; a Fortran compiler or compiled libraries</td><td>everything level B proves, against output produced now on this machine; also that R passed the inputs to the Fortran unchanged (direct <code>ccall</code>, bit for bit)</td><td>other operating systems (CI's Legacy workflow runs it on Linux)</td><td>will run</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><thead><tr><th>level</th><th>compares Julia against</th><th>needs</th><th>verifies</th><th>does not verify</th><th>here</th></tr></thead><tbody><tr><td><b>A</b> golden master</td><td>stored output of the compiled original Fortran (<code>test/fixtures/fortran</code>): 100 prior samples, main model and 6 supplemental variants</td><td>Julia only</td><td>the Julia model reproduces the Fortran model at every step, on this machine and Julia version</td><td>the input pipeline, priors, windows or % outbound; inputs other than those 100 samples</td><td>will run</td></tr><tr><td><b>B</b> replay</td><td>inputs and outputs saved by an earlier run of the unmodified R/Fortran code (<code>test/legacy_comparison/output</code>, 1000 samples)</td><td>an earlier level-C run on this machine (the folder is not in git)</td><td>the whole Julia pipeline (input processing, prior transform, model, % outbound, supplemental variants) reproduces what the original code produced then</td><td>that the original code still runs, or runs the same way, here and now</td><td>will run (exports from 2026-12-03 16:01)</td></tr><tr><td><b>C</b> live</td><td>the unmodified R/Fortran code in <code>legacy/</code>, run now</td><td>R ≥ 4.1 with lhs, CholWishart, abind, MASS; a Fortran compiler or compiled libraries</td><td>everything level B proves, against output produced now on this machine; also that R passed the inputs to the Fortran unchanged (direct <code>ccall</code>, bit for bit)</td><td>other operating systems (CI's Legacy workflow runs it on Linux)</td><td>will run</td></tr></tbody></table>
 ```
 
 ### 2.3 The test suite
@@ -627,7 +660,7 @@ test_results_table(test_results)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>Test groups, each run with Pkg.test() in its own process</caption><thead><tr><th>group</th><th>result</th><th>pass</th><th>fail</th><th>error</th><th>broken</th><th>total</th><th>wall time</th></tr></thead><tbody><tr><td>unit</td><td><span class="gc-pass">✔ pass</span></td><td>230</td><td>0</td><td>0</td><td>0</td><td>230</td><td>23 s</td></tr><tr><td>io</td><td><span class="gc-pass">✔ pass</span></td><td>52</td><td>0</td><td>0</td><td>0</td><td>52</td><td>10 s</td></tr><tr><td>sampling</td><td><span class="gc-pass">✔ pass</span></td><td>53</td><td>0</td><td>0</td><td>0</td><td>53</td><td>13 s</td></tr><tr><td>constraints</td><td><span class="gc-pass">✔ pass</span></td><td>37</td><td>0</td><td>0</td><td>0</td><td>37</td><td>11 s</td></tr><tr><td>workflow</td><td><span class="gc-pass">✔ pass</span></td><td>227</td><td>0</td><td>0</td><td>0</td><td>227</td><td>35 s</td></tr><tr><td>regression</td><td><span class="gc-pass">✔ pass</span></td><td>42</td><td>0</td><td>0</td><td>0</td><td>42</td><td>10 s</td></tr><tr><td>quality</td><td><span class="gc-pass">✔ pass</span></td><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td><td>20 s</td></tr><tr><td>doctests</td><td><span class="gc-pass">✔ pass</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>14 s</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>Test groups, each run with Pkg.test() in its own process</caption><thead><tr><th>group</th><th>result</th><th>pass</th><th>fail</th><th>error</th><th>broken</th><th>total</th><th>wall time</th></tr></thead><tbody><tr><td>unit</td><td><span class="gc-pass">✔ pass</span></td><td>230</td><td>0</td><td>0</td><td>0</td><td>230</td><td>21 s</td></tr><tr><td>io</td><td><span class="gc-pass">✔ pass</span></td><td>52</td><td>0</td><td>0</td><td>0</td><td>52</td><td>9 s</td></tr><tr><td>sampling</td><td><span class="gc-pass">✔ pass</span></td><td>53</td><td>0</td><td>0</td><td>0</td><td>53</td><td>13 s</td></tr><tr><td>constraints</td><td><span class="gc-pass">✔ pass</span></td><td>37</td><td>0</td><td>0</td><td>0</td><td>37</td><td>10 s</td></tr><tr><td>workflow</td><td><span class="gc-pass">✔ pass</span></td><td>227</td><td>0</td><td>0</td><td>0</td><td>227</td><td>34 s</td></tr><tr><td>regression</td><td><span class="gc-pass">✔ pass</span></td><td>42</td><td>0</td><td>0</td><td>0</td><td>42</td><td>10 s</td></tr><tr><td>quality</td><td><span class="gc-pass">✔ pass</span></td><td>11</td><td>0</td><td>0</td><td>0</td><td>11</td><td>20 s</td></tr><tr><td>doctests</td><td><span class="gc-pass">✔ pass</span></td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>14 s</td></tr></tbody></table>
 ```
 
 ````julia
@@ -657,9 +690,10 @@ How to read the figure: each row is one quantity of one model variant. The dot i
 the largest relative difference over all its cells (runs × steps); the dashed line
 is the tolerance; the shaded zone is where the check would fail. Left: cells before
 a run's first failed step (limit 1e-8). Right: cells at or after it, where the
-legacy code integrates from an invalid state (finding F-08, section 2.1) and the
-limit is 1e-4. Rows labelled "pass/fail positions" are not drawn: they require the
-failed steps to be in identical places, and their result is in the table.
+legacy code integrates from an invalid state (finding F-08, sections 1.7 and 2.1)
+and the limit is 1e-4. Rows labelled "pass/fail positions" are not drawn: they
+require the failed steps to be in identical places, and their result is in the
+table.
 
 ````julia
 checks_table(golden; collapsed="All $(length(golden)) level-A checks (click to expand)")
@@ -684,7 +718,7 @@ level_status(resB, :B, env, RUN_LEVEL_B)
 
 ```@raw html
 <div class="markdown"><blockquote>
-<p>✅ <strong>Level B: all 84 checks pass</strong> in 8 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. The exports were made with: R: R version 4.6.1 &#40;2026-06-24 ucrt&#41;; seed: 2026; n<em>sample: 1000; n</em>supp: 200. Report: <code>~\AppData\Local\Temp\jl_mPhFHz\comparison_report.txt</code>.</p>
+<p>✅ <strong>Level B: all 84 checks pass</strong> in 5 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. The exports were made with: R: R version 4.6.1 &#40;2026-06-24 ucrt&#41;; seed: 2026; n<em>sample: 1000; n</em>supp: 200. Report: <code>~\AppData\Local\Temp\jl_BBX1HI\comparison_report.txt</code>.</p>
 </blockquote>
 </div>
 ```
@@ -738,7 +772,7 @@ comparison_figure(resB, :fig_histograms)
 
 **Where the differences are**, per run and age. Failed steps are grey; the orange
 line marks each run's first failure. Larger differences sit to the right of it,
-which is finding F-08 made visible:
+which is finding F-08 (section 1.7) made visible:
 
 ````julia
 comparison_figure(resB, :fig_heatmaps)
@@ -785,7 +819,7 @@ level_status(resC, :C, env, RUN_LEVEL_C)
 
 ```@raw html
 <div class="markdown"><blockquote>
-<p>✅ <strong>Level C: all 84 checks pass</strong> in 1 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. Report: <code>~\AppData\Local\Temp\jl_EmZZWB\comparison_report.txt</code>.</p>
+<p>✅ <strong>Level C: all 84 checks pass</strong> in 1 s. Pass/fail positions identical in all 25 position checks; largest relative difference 2.24e-10 before a failure and 7.30e-08 at or after one. Report: <code>~\AppData\Local\Temp\jl_gwsP4T\comparison_report.txt</code>.</p>
 </blockquote>
 </div>
 ```
@@ -844,7 +878,7 @@ environment_table(env)
 ````
 
 ```@raw html
-<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit aaaf1d5)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 14:10</td><td>level B</td></tr></tbody></table>
+<style>table.gc-tour{border-collapse:collapse!important;font-size:92%!important;margin:4px 0!important}table.gc-tour caption{text-align:left;font-weight:600}table.gc-tour th{text-align:left!important;padding:3px 10px!important;border-bottom:2px solid #d0d7de!important}table.gc-tour td{padding:3px 10px!important;border-bottom:1px solid #eaeef2!important}.gc-pass{color:#1a7f37;font-weight:600}.gc-fail{color:#cf222e;font-weight:600}.gc-skip{color:#6e7781}</style><table class="gc-tour"><caption>This machine</caption><thead><tr><th></th><th>found</th><th>needed for</th></tr></thead><tbody><tr><td>Julia</td><td>1.12.7</td><td>≥ 1.10 required; 1.12 recommended</td></tr><tr><td>Threads</td><td>32</td><td></td></tr><tr><td>Operating system</td><td>NT x86_64</td><td></td></tr><tr><td>GeocarbPrecalibration</td><td>0.1.0 (commit 1d3cad9)</td><td></td></tr><tr><td>CairoMakie</td><td>0.15.17</td><td></td></tr><tr><td>Rscript</td><td>C:\Program Files\R\R-4.6.1\bin\Rscript.exe</td><td>level C</td></tr><tr><td>R packages lhs, CholWishart, abind, MASS</td><td>✔</td><td>level C</td></tr><tr><td>Compiled legacy Fortran</td><td>run_geocarb.dll, run_geocarb_supp.dll</td><td>level C (either this or a compiler)</td></tr><tr><td>Fortran compiler</td><td>C:\rtools45\x86_64-w64-mingw32.static.posix\bin\gfortran.exe</td><td>level C</td></tr><tr><td>Stored R exports</td><td>✔ from 2026-12-03 16:01</td><td>level B</td></tr></tbody></table>
 ```
 
 ````julia
@@ -868,9 +902,9 @@ Platform Info:
   GC: Built with stock GC
 Threads: 32 default, 1 interactive, 32 GC (on 32 virtual cores)
 
-GeocarbPrecalibration 0.1.0 at commit aaaf1d5
-level B report: ~\AppData\Local\Temp\jl_mPhFHz\comparison_report.txt
-level C report: ~\AppData\Local\Temp\jl_EmZZWB\comparison_report.txt
+GeocarbPrecalibration 0.1.0 at commit 1d3cad9
+level B report: ~\AppData\Local\Temp\jl_BBX1HI\comparison_report.txt
+level C report: ~\AppData\Local\Temp\jl_gwsP4T\comparison_report.txt
 
 ````
 
