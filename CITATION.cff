@@ -6,7 +6,7 @@ title: "GeocarbPrecalibration.jl: a Julia port of GEOCARB-precalibration"
 type: software
 license: GPL-3.0-or-later
 version: 0.1.0
-repository-code: "https://github.com/TrevorLax/GEOCARBSULF"
+repository-code: "https://github.com/TrevorLax/GEOCARBSULF.jl"
 # TODO: add the Zenodo concept DOI (all versions) after the first Zenodo release.
 # doi: 10.5281/zenodo.XXXXXXX
 keywords:

@@ -1027,7 +1027,7 @@ function levels_table(env, run_b, run_c)
         [
             "<b>B</b> replay",
             "inputs and outputs saved by an earlier run of the unmodified R/Fortran code (<code>test/legacy_comparison/output</code>, 1000 samples)",
-            "an earlier level-C run on this machine (the folder is not in git)",
+            "an earlier run of <code>test/legacy_comparison/run_comparison.jl</code> on this machine (the folder is not in git; level C of this notebook does not fill it)",
             "the whole Julia pipeline (input processing, prior transform, model, % outbound, supplemental variants) reproduces what the original code produced then",
             "that the original code still runs, or runs the same way, here and now",
             b_status,
@@ -1058,8 +1058,9 @@ function level_status(res, level::Symbol, env, setting)
             return callout(
                 :note,
                 "Level B skipped: this machine has no stored exports in `test/legacy_comparison/output` " *
-                "(the folder is not in git). Run level C once, or `julia --project=. test/legacy_comparison/run_comparison.jl`, " *
-                "to create them.",
+                "(the folder is not in git). Run `julia --project=. test/legacy_comparison/run_comparison.jl` " *
+                "once to create them (it needs R and a Fortran compiler, as level C does; level C itself " *
+                "writes only to a temporary folder).",
             )
         else
             missing_parts = String[]
