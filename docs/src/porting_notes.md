@@ -2,9 +2,11 @@
 
 This page records how the R/Fortran code maps onto the Julia package and every
 decision that makes the two differ. Finding numbers (F-xx) refer to the review of the
-original code carried out before the port, and decision numbers (D-x) to the porting
-decisions taken from it (internal planning documents, not distributed). Each finding
-used in the code is described where it is cited.
+original code carried out before the port, which is section 1 of
+[`JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md`](https://github.com/TrevorLax/GEOCARBSULF.jl/blob/main/JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md)
+in the repository. Decision numbers (D-x) refer to the porting decisions taken from it
+(an internal planning document, not distributed). Each finding used in the code is
+described where it is cited.
 
 ## File mapping
 
