@@ -27,7 +27,9 @@ only; no code changes.
   comparison is now described as 101 of 58 000 time steps switching, not 101 runs.
 - The review of the original code, `JULIA_IMPROVEMENTS_AND_FRAMEWORKS.md`, is now in
   the repository; `docs/src/porting_notes.md` and the tour link to it for the full
-  list of F-xx findings.
+  list of F-xx findings. Its status notes are brought up to date with the fixes of
+  J-01 to J-32 and the authors' decisions on F-29 and F-32, and it summarises J-11 to
+  J-32.
 
 ### Fixes from the code review of 2026-11-25 (findings J-01 to J-32)
 
