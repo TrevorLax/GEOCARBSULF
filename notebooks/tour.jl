@@ -38,7 +38,7 @@
 #    - Windows: `winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore`
 #    - macOS and Linux: `curl -fsSL https://install.julialang.org | sh`
 #    - then, in a new terminal: `juliaup add 1.12` and `juliaup default 1.12`
-# 2. **The repository.** `git clone https://github.com/TrevorLax/GEOCARBSULF.git` and
+# 2. **The repository.** `git clone https://github.com/TrevorLax/GEOCARBSULF.jl.git` and
 #    change into the new folder.
 # 3. **The notebook environment.** From the repository folder run
 #    `julia notebooks/setup.jl`. It instantiates the package environment (used by the
@@ -537,16 +537,27 @@ checks_table(golden; collapsed="All $(length(golden)) level-A checks (click to e
 
 # ### 2.5 Level B: replaying stored exports of the original code
 #
-# When the original R/Fortran code has been run on this machine before (level C, or
-# `test/legacy_comparison/run_comparison.jl`), its inputs and outputs are in
+# When the original R/Fortran code has been run on this machine before with
+# `julia --project=. test/legacy_comparison/run_comparison.jl` (or the `legacy` test
+# group, which runs that script), its inputs and outputs are in
 # `test/legacy_comparison/output/`. That folder is not in git, so a fresh clone has
-# none. If they exist, they are copied to a temporary folder and compared there, so
-# the stored files are never overwritten.
+# none. Level C of this notebook does not fill it: it writes to a temporary folder
+# that is deleted when the Julia session ends (section 2.6). If stored exports exist, they are copied
+# to a temporary folder and compared there, so the stored files are never
+# overwritten.
+#
+# Level A tests the model on its own. Level B tests the **whole pipeline**: the R code
+# drew samples from the priors (1000 by default, with 200 of them re-run for each
+# supplemental variant), transformed them, ran the Fortran and computed % outbound
+# against the windows. Julia repeats every one of those steps from the same samples.
+# The levels table in section 2.2 gives the date of the stored exports.
 
 resB = (RUN_LEVEL_B && env.exports.available) ? replay_stored_exports() : nothing
 level_status(resB, :B, env, RUN_LEVEL_B)
 
-#-
+# The same headroom figure as level A (section 2.4 explains how to read it), now for
+# the samples in the stored exports. Its rows also include the windows and % outbound,
+# which level A cannot check:
 
 level_headroom(resB, "Level B: Julia against stored exports of the original R/Fortran code")
 
@@ -554,44 +565,107 @@ level_headroom(resB, "Level B: Julia against stored exports of the original R/Fo
 
 level_checks_table(resB, "level-B")
 
-# The figures below are drawn by the repository's own
-# `test/legacy_comparison/plot_comparison.jl` from these results. The **centre run**:
-# legacy and Julia trajectories at the prior means, and their relative difference at
-# each age.
+# **About the figures below.** Each cell is one call to
+# `comparison_figure(resB, :fig_name)`. It loads the comparison files once (the R
+# exports, the Julia outputs and `comparison_stats.csv`) and calls the function of the
+# same name in `test/legacy_comparison/plot_comparison.jl`. That is the repository's
+# own plotting script: `run_comparison.jl` draws the same figures as PNGs into its
+# `figures/` folder, so what you see here is what the command-line comparison
+# produces. The notebook adds nothing to them.
+#
+# The figures share one set of conventions:
+#
+# - **grey** is the legacy R/Fortran output, **blue** is Julia or a cell before the
+#   run's first failed step, **orange** is a cell at or after it, **red** marks a
+#   failure or a difference, **violet** marks Float64 literals;
+# - "relative difference" is defined in section 2.1; cells that are exactly equal are
+#   drawn at 1e-18 and labelled "0";
+# - dashed lines are the two tolerances, 1e-8 (blue) and 1e-4 (orange).
+#
+# The figures go from the general to the specific: one run, then the whole ensemble,
+# then every cell, then where and when the differences arise, and last the acceptance
+# decision that precalibration actually uses. Each one would catch a kind of porting
+# error that the others could miss.
+#
+# **The centre run.** The model at the prior means and time-array centres, with no
+# sampling. Left: the legacy trajectory (thick grey) with the Julia trajectory (thin
+# blue) drawn over it, for CO₂, O₂ and temperature. Right: their relative difference
+# at each age. A shaded band marks the steps from the run's first failure onwards,
+# if it has one. No random numbers or sample hand-off are involved, so a
+# disagreement here can only come from the model code itself. That makes it the
+# first place to look when a later figure shows a problem.
 
 comparison_figure(resB, :fig_centre_run)
 
-# **All samples**: quantile bands of CO₂ and temperature (legacy filled, Julia as
-# lines), and the share of valid steps at each age. The two should be
-# indistinguishable.
+# **All samples.** For CO₂ and temperature, the 50 % and 95 % ranges and the median
+# of all runs at each age: legacy as grey bands, Julia as blue lines. The bottom
+# panel is the share of runs whose CO₂ step is valid at each age. This is the level
+# at which the science uses the model, so the two must be indistinguishable. The
+# bottom panel also checks that failures happen at the same ages across the
+# population. Quantile bands can hide per-run errors that cancel out, which is why
+# the next figures look at individual cells.
 
 comparison_figure(resB, :fig_ensemble)
 
-# **Every finite cell**, Julia against legacy, coloured by region:
+# **Every finite cell.** One panel each for CO₂ (log axes), O₂ and temperature. Each
+# point is one run at one age, Julia against legacy, coloured by region; the grey
+# diagonal is perfect agreement. Each panel prints its largest relative difference.
+# The headroom figure above reports only the single worst cell. This view shows
+# whether that cell is an isolated rounding outlier or part of a trend: a wrong
+# constant or a misplaced forcing would pull a whole band of points off the diagonal
+# together, typically at high or low values only.
 
 comparison_figure(resB, :fig_one_to_one)
 
-# **Distribution of the relative differences**, with both tolerances. Many cells are
-# exactly equal (leftmost bar):
+# **Distribution of the relative differences.** For each quantity, a histogram of
+# the relative difference of every cell on a log scale, split by region and drawn
+# against both tolerances. The legend counts the cells, and how many of them are
+# exactly equal (the leftmost bar). Last-bit rounding gives a narrow peak far below
+# the blue line with a long run of identical cells. A porting error gives a second
+# peak, or a tail that reaches the tolerance. The worst cell alone cannot tell those
+# two apart.
 
 comparison_figure(resB, :fig_histograms)
 
-# **Where the differences are**, per run and age. Failed steps are grey; the orange
-# line marks each run's first failure. Larger differences sit to the right of it,
-# which is finding F-08 (section 1.7) made visible:
+# **Where the differences are.** One heatmap per quantity, with time across and runs
+# down. Runs are sorted by the age of their first failed step, so runs that never
+# fail are at the top. Darker blue means a larger relative difference. Grey cells are
+# not finite. The orange staircase marks each run's first failure. The temperature
+# panel has fewer grey cells than CO₂ and O₂, because a failed step sets only CO₂ and
+# O₂ to `Inf` (section 1.7). Larger differences sit to the right of the staircase,
+# which is finding F-08 made visible: the gap between the two tolerances is the cost
+# of a model that keeps integrating after a failure, not slack for porting errors.
 
 comparison_figure(resB, :fig_heatmaps)
 
-# **Largest and median difference at each age**:
+# **Largest and median difference at each age.** For each quantity and region, the
+# largest (solid, with markers) and median (dotted) relative difference over all runs
+# at each age, against both tolerances. The model integrates from 570 Ma to the
+# present, left to right. A steady rise would mean differences accumulate along the
+# integration. A spike at one age would point to an input or a code branch that only
+# matters at that age, such as one forcing value or a change in the plant factors.
 
 comparison_figure(resB, :fig_by_age)
 
-# **% outbound**, which decides acceptance, must be identical for every run:
+# **% outbound.** For CO₂ and temperature, each run's % outbound (the fraction of
+# steps outside the windows, section 1.10) in Julia against legacy; red crosses would
+# be runs that differ. The panel titles count the identical runs. This is the number
+# precalibration turns into accept or reject, so it must be identical, not merely
+# close. A value difference far inside tolerance could still move a run across a
+# window edge and flip its acceptance; this check rules that out for every run.
 
 comparison_figure(resB, :fig_percent_outbound)
 
-# **Single- against double-precision literals** (finding F-05, section 1.9), against
-# the legacy output:
+# **Single- against double-precision literals** (finding F-05, section 1.9). For CO₂
+# before any failure, the relative difference to the legacy output of two Julia
+# runs: the default, which keeps the Fortran's single-precision literals (blue), and
+# `fortran_single_literals = false` (violet). The subtitle counts the steps that
+# switch between valid and failed in each. On the 1000-sample comparison the Float64
+# literals switch 101 of the 58 000 time steps and move CO₂ by up to 14 % in
+# otherwise valid steps (`docs/src/porting_notes.md`, recorded since 6 November 2026).
+# The figure justifies the default. It also shows that the comparison is sensitive
+# enough to detect constants that are off by only 3e-9 to 4e-8. The figure is drawn
+# only if the comparison also wrote the Float64 run.
 
 comparison_figure(resB, :fig_literals)
 
@@ -604,12 +678,29 @@ comparison_figure(resB, :fig_literals)
 # number generators) and compared. If the Fortran libraries are not compiled yet, R
 # compiles them (`R CMD SHLIB`) into `legacy/fortran/`. The R step takes under a
 # minute; the comparison about two.
+#
+# **What level C adds to level B.** The checks are the same; the difference is where
+# the legacy output comes from. Level B trusts exports that could be weeks old, and
+# could come from an older commit of the Julia or the legacy code, or another
+# compiler. Level C produces the legacy output *now*, from the unmodified code in
+# `legacy/`, with this machine's R and Fortran compiler. It is the only level that
+# shows the original code still runs, and still gives these numbers, here. And since
+# level C always has a compiled Fortran library, it always makes the direct `ccall`
+# check (the "ccall" rows of the table). That check calls the Fortran from Julia
+# with the same inputs and shows that R passed them through unchanged, bit for bit.
+# Level B makes it only if a compiled library is already in `legacy/fortran/`.
 
 run_c = RUN_LEVEL_C === true || (RUN_LEVEL_C === :auto && level_c_possible(env))
 resC = run_c ? run_live_legacy(env) : nothing
 level_status(resC, :C, env, RUN_LEVEL_C)
 
-#-
+# The headroom figure and the table of checks, read as in sections 2.4 and 2.5, for
+# the output produced just now. For scale: CI's *Legacy comparison* workflow runs
+# this same comparison on a pinned toolchain (`ubuntu-24.04`, R 4.6.1, CRAN packages
+# from a snapshot of 10 November 2026). On 20 November 2026 its largest difference at
+# or after a failed step was 7.6e-7, and valid steps agree to about 4e-9
+# (`docs/src/testing.md`). A result here far above those, but still passing, points
+# to a difference in this machine's toolchain rather than in the port.
 
 level_headroom(resC, "Level C: Julia against the original R/Fortran code, run now")
 
@@ -617,7 +708,12 @@ level_headroom(resC, "Level C: Julia against the original R/Fortran code, run no
 
 level_checks_table(resC, "level-C")
 
-#-
+# Of the level-B figures, only the heatmap is repeated: the others look the same for
+# fresh output. The heatmap is the one most sensitive to the toolchain. A different
+# compiler or C maths library rounds `exp`, `log` and `^` differently. Before a
+# failure, that stays at the last-bit level. To the right of the orange staircase it
+# is amplified (finding F-08), so that region shows any change of toolchain. If the
+# region left of the staircase changes, the cause is the model, not the toolchain.
 
 comparison_figure(resC, :fig_heatmaps)
 

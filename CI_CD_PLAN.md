@@ -4,7 +4,7 @@ A self-contained summary of the pipeline built in November 2026, written so it c
 up again on a new computer, or rebuilt from scratch. State as of **19 November 2026**,
 including the follow-up pull request `ci/section-10-fixes`.
 
-- Repository: <https://github.com/TrevorLax/GEOCARBSULF> (default branch `main`)
+- Repository: <https://github.com/TrevorLax/GEOCARBSULF.jl> (default branch `main`)
 - Package: `GeocarbPrecalibration.jl`, a Julia port of the GEOCARBSULFvolc model and
   the Latin-hypercube precalibration of Wong et al. (2021). The original R/Fortran code
   is kept unmodified in `legacy/`.
@@ -231,7 +231,7 @@ once emptied the working copy, and it creates "name clash" copies; see section 9
 
 ```bat
 cd %USERPROFILE%\code
-git clone git@github.com:TrevorLax/GEOCARBSULF.git GEOCARB_juliaed
+git clone git@github.com:TrevorLax/GEOCARBSULF.jl.git GEOCARB_juliaed
 cd GEOCARB_juliaed
 
 julia --project=. -e "using Pkg; Pkg.instantiate()"
@@ -312,9 +312,9 @@ pass` (85 `@test`s); the docs build without errors.
    in its own PR, squash-merge it, then add the **squash commit's SHA on `main`** in a
    follow-up PR. Squash merges and GitHub rebase merges both create new SHAs; only a
    merge commit keeps them, and the linear-history rule forbids merge commits.
-2. **Synced folders.** The repo first lived in `Documents\code` under a sync client
-   (Proton Drive, judging by the "name clash" file names). The working copy was found
-   empty there, and the repo was then moved to `C:\Users\Albion\code\`. Keep git
+2. **Synced folders.** The repo first lived in a folder kept in sync by a cloud
+   storage client (judging by its "name clash" file names). The working copy was found
+   empty there, and the repo was then moved to `%USERPROFILE%\code\`. Keep git
    repositories out of synced folders.
 3. **The docs environment broke after moving the folder.** `docs/Manifest.toml` is
    git-ignored and had recorded the old absolute path of the package. That was fixed by

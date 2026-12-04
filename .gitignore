@@ -18,3 +18,6 @@
 /paper/paper.pdf
 /paper/jats/
 CLAUDE.MD
+CLAUDE.md
+/.claude/settings.local.json
+*.bundle

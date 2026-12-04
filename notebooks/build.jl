@@ -203,7 +203,7 @@ function run_info_text(; generated, commit, uncommitted, quick, julia, threads, 
            "$(Sys.KERNEL == :NT ? "Windows" : string(Sys.KERNEL)). " *
            "Levels B and C of Part 2 depend on what that machine had installed (section 2.2 says what ran). " *
            "To run it yourself, download " *
-           "[the notebook](https://github.com/TrevorLax/GEOCARBSULF/blob/main/notebooks/$NB_NAME.ipynb) " *
+           "[the notebook](https://github.com/TrevorLax/GEOCARBSULF.jl/blob/main/notebooks/$NB_NAME.ipynb) " *
            "and follow *Setup*."
 end
 

@@ -15,6 +15,34 @@ decisions D1–D4 in `docs/src/porting_notes.md`):
 
 Known differences from the R/Fortran code are listed in `docs/src/porting_notes.md`.
 
+### Notebook tour: the comparison figures of levels B and C are explained
+
+Drafted with an AI coding assistant (Claude Code, Claude Opus 5.5; see `AI_USAGE.md`).
+Documentation and repository housekeeping only; no model or test code changes.
+
+- Sections 2.5 and 2.6 of the tour explain every figure instead of only naming it: what
+  is drawn, and which kind of porting error that view would catch that the others
+  could miss. What `comparison_figure` does, and the colour and tolerance conventions
+  the figures share, are explained once at the top of the figures in 2.5. Section 2.6
+  now says what level C adds to level B (output produced now, with this machine's
+  toolchain; the direct `ccall` check always runs) and why only the heatmap is
+  repeated. Numbers quoted for scale give their source and date. The prose is in the
+  Literate source only; `plot_comparison.jl` and the figure titles are unchanged.
+- Corrected: stored exports for level B come from
+  `test/legacy_comparison/run_comparison.jl` (or the `legacy` test group), not from
+  the notebook's level C, which writes only to a temporary folder. The text of 2.5,
+  the levels table and the level-B "skipped" note in `notebooks/tour_helpers.jl` said
+  otherwise.
+- Repository links use the repository's current name, `TrevorLax/GEOCARBSULF.jl`, in
+  the tour's clone command, the link on the generated documentation page
+  (`notebooks/build.jl`), `CITATION.cff` and `CI_CD_PLAN.md`. The old name only
+  redirected.
+- `CI_CD_PLAN.md` no longer names a local user folder or the cloud-storage client
+  used on the development machine.
+- `.gitignore` also ignores `CLAUDE.md` (any case), `.claude/settings.local.json` and
+  git bundles (`*.bundle`).
+- The documentation page of the tour (`docs/src/generated/`) is regenerated.
+
 ### The findings cited in the notebook tour are explained there (issue #12)
 
 Drafted with an AI coding assistant (Claude Code; see `AI_USAGE.md`). Documentation
